@@ -26,17 +26,31 @@ jobs:
           NGROK_AUTH_TOKEN: ${{ vars.NGROK_AUTH_TOKEN }}
         run: |
           if ([string]::IsNullOrWhiteSpace($Env:NGROK_AUTH_TOKEN)) {
-            throw "NGROK_AUTH_TOKEN variable is missing or empty"
+            throw "NGROK_AUTH_TOKEN is missing. Check Repository Actions Variables."
           }
 
+          Write-Host "Ngrok token detected."
           .\ngrok\ngrok.exe config add-authtoken $Env:NGROK_AUTH_TOKEN
+
+      - name: Verify ngrok authentication
+        shell: pwsh
+        run: |
+          .\ngrok\ngrok.exe config check
 
       - name: Enable Remote Desktop
         shell: pwsh
         run: |
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server' -Name "fDenyTSConnections" -Value 0
+
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+
           Set-ItemProperty -Path 'HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp' -Name "UserAuthentication" -Value 1
+
+      - name: Configure RDP User
+        shell: pwsh
+        run: |
+          $Password = Read-Host "Enter password" -AsSecureString
+          Set-LocalUser -Name "runneradmin" -Password $Password
 
       - name: Create RDP Tunnel
         shell: pwsh
